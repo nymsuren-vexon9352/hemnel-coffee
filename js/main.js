@@ -1,5 +1,5 @@
 // ==========================================
-// 1. HERO: УУР АМЬСГАЛ + 3 ХЭМНЭЛИЙН ХӨГЖИМ БА ЗУРАГ (index.html)
+// 1. HERO: УУР АМЬСГАЛ + 3 ХЭМНЭЛИЙН ХӨГЖИМ БА ЗУРАГ
 // ==========================================
 const moodBtns = document.querySelectorAll('.mood-btn');
 const heroTitle = document.querySelector('.hero-left h1');
@@ -58,7 +58,6 @@ const playCurrentTrack = () => {
     });
 };
 
-// Уур амьсгалын товч дарах үед
 if (moodBtns.length > 0 && heroTitle && heroDesc) {
     moodBtns.forEach((btn, index) => {
         btn.addEventListener('click', () => {
@@ -74,7 +73,6 @@ if (moodBtns.length > 0 && heroTitle && heroDesc) {
             if (currentMood !== index) {
                 currentMood = index;
 
-                // Пянзны зургийг зөөлөн уусгаж солино
                 if (vinylImg) {
                     clearTimeout(imgFadeTimer);
                     vinylImg.style.opacity = '0';
@@ -85,7 +83,6 @@ if (moodBtns.length > 0 && heroTitle && heroDesc) {
                     }, 200);
                 }
 
-                // Дууг солино
                 bgMusic.pause();
                 bgMusic.src = track.audio;
                 bgMusic.load();
@@ -100,7 +97,6 @@ if (moodBtns.length > 0 && heroTitle && heroDesc) {
     });
 }
 
-// Эргэдэг аяган дээр дарж тоглуулах / зогсоох
 if (vinylDisc && vinylHint) {
     vinylDisc.addEventListener('click', () => {
         if (!isPlaying) {
@@ -114,9 +110,8 @@ if (vinylDisc && vinylHint) {
     });
 }
 
-
 // ==========================================
-// 2. HERO: УДААН ДАРААД АЯГАЛАХ ТОВЧ (index.html)
+// 2. HERO: УДААН ДАРААД АЯГАЛАХ ТОВЧ (Хулгана + Утас)
 // ==========================================
 const brewBtn = document.querySelector('.btn-brew');
 const brewFill = document.querySelector('.brew-fill');
@@ -166,12 +161,12 @@ if (brewBtn && brewFill && brewText) {
         brewText.textContent = 'Удаан дараад аягал ☕';
     };
 
+    brewBtn.addEventListener('contextmenu', (e) => e.preventDefault());
     brewBtn.addEventListener('pointerdown', startBrew);
     brewBtn.addEventListener('pointerup', cancelBrew);
     brewBtn.addEventListener('pointerleave', cancelBrew);
     brewBtn.addEventListener('pointercancel', cancelBrew);
 }
-
 
 // ==========================================
 // 4. ХОЛБОО БАРИХ ФОРМ (index.html)
@@ -281,3 +276,107 @@ if (roastSlider && roastCircle) {
     // Хуудас ачаалагдахад анхны утгаа тааруулна
     updateRoast(roastSlider.value);
 }
+
+
+// ==========================================
+// 7. УТАСНЫ UX: ☰ ЦЭС + ХӨВӨГЧ САГС + ЦОНХНЫ ТҮГЖЭЭ
+// ==========================================
+(() => {
+    // 1. Утасны ☰ цэс
+    const header = document.querySelector('header');
+    const nav = header ? header.querySelector('nav') : null;
+
+    if (header && nav && !header.querySelector('.menu-toggle')) {
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'menu-toggle';
+        toggle.setAttribute('aria-label', 'Цэс нээх');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.innerHTML = '<span></span><span></span><span></span>';
+        header.appendChild(toggle);
+
+        const closeMenu = () => {
+            header.classList.remove('nav-open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.setAttribute('aria-label', 'Цэс нээх');
+        };
+
+        toggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = header.classList.toggle('nav-open');
+            toggle.setAttribute('aria-expanded', String(isOpen));
+            toggle.setAttribute('aria-label', isOpen ? 'Цэс хаах' : 'Цэс нээх');
+        });
+
+        nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
+        document.addEventListener('click', (e) => {
+            if (!header.contains(e.target)) closeMenu();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeMenu();
+        });
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) closeMenu();
+        });
+    }
+
+    // 2. Утасны хөвөгч сагсны товч (тоо + нийт дүнгээ автоматаар шинэчилнэ)
+    const cartBox = document.querySelector('.cart-box');
+    const cartCount = document.getElementById('cartCount');
+    const cartTotal = document.getElementById('cartTotal');
+
+    if (cartBox && cartCount && !document.getElementById('mobileCartFab')) {
+        const fab = document.createElement('button');
+        fab.type = 'button';
+        fab.id = 'mobileCartFab';
+        fab.className = 'mobile-cart-fab fab-hidden';
+        fab.setAttribute('aria-label', 'Сагс руу очих');
+        fab.innerHTML = '<i class="fa-solid fa-mug-hot"></i><span>Сагс</span><span class="fab-total"></span><strong>0</strong>';
+        document.body.appendChild(fab);
+
+        const badge = fab.querySelector('strong');
+        const totalSpan = fab.querySelector('.fab-total');
+        let cartInView = false;
+
+        const syncFab = () => {
+            const count = Number(cartCount.textContent.trim()) || 0;
+            badge.textContent = count;
+            if (totalSpan && cartTotal) {
+                totalSpan.textContent = count > 0 ? cartTotal.textContent.trim() : '';
+            }
+            fab.classList.toggle('fab-hidden', cartInView || count === 0);
+        };
+
+        fab.addEventListener('click', () => {
+            cartBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        const observer = new MutationObserver(syncFab);
+        observer.observe(cartCount, { childList: true, characterData: true, subtree: true });
+        if (cartTotal) {
+            observer.observe(cartTotal, { childList: true, characterData: true, subtree: true });
+        }
+
+        new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                cartInView = entry.isIntersecting;
+                syncFab();
+            });
+        }, { threshold: 0.12 }).observe(cartBox);
+
+        syncFab();
+    }
+
+    // 3. Нэвтрэх цонх нээлттэй үед арын хуудсыг түгжих
+    const authModal = document.getElementById('authModal');
+    if (authModal) {
+        const syncModalLock = () => {
+            document.body.classList.toggle('modal-open', !authModal.classList.contains('hidden'));
+        };
+        syncModalLock();
+        new MutationObserver(syncModalLock).observe(authModal, {
+            attributes: true,
+            attributeFilter: ['class']
+        });
+    }
+})();
